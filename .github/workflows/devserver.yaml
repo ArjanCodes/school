@@ -81,8 +81,8 @@ jobs:
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
 
-      # Stripe and the B2B portal are not connected yet (#2), and the app does
-      # not start without a value for each. The webhook secret and the portal
+      # Stripe and the B2B portal are not connected yet, and the app does not
+      # start without a value for each. The webhook secret and the portal
       # key are what callers are checked against, so they get a random value
       # nobody knows: the webhook and the grants API then reject every call.
       # Replace all four with Secret Manager secrets when Stripe is set up.
@@ -101,8 +101,6 @@ jobs:
           service: ${{ env.SERVICE_NAME }}
           region: ${{ env.REGION }}
           image: ${{ needs.build.outputs.image }}
-          # The school is a public website.
-          flags: --allow-unauthenticated
           # This file decides every value: nothing set by hand on the service
           # survives a deploy.
           env_vars_update_strategy: overwrite
