@@ -48,4 +48,6 @@ The repo pins pnpm in `packageManager`. Use `corepack enable`, or `npx -y pnpm@1
 ## Shipping
 
 - `quality.yaml`: lint, typecheck, unit tests and build on every PR and push to `main`.
-- Deploys are not set up yet. They will follow the portal: Docker images on Cloud Run, a devserver on every push to `main` and production on a GitHub release. The `Dockerfile` is ready for that: no build arguments, all config at runtime.
+- `devserver.yaml`: every push to `main` builds a Docker image and deploys the devserver to Cloud Run (service `school-dev`), as the portal does. Secrets come from Google Secret Manager; the workflow holds only their names and decides every value on the service. Stripe and the portal key are placeholders there until Stripe is set up.
+- Production is not set up yet. It will follow the portal: a GitHub release deploys the devserver's image of that commit. So the image build must take no input that differs per environment: no build arguments, and all config at runtime.
+- Agents never deploy or push to `main` by hand. Merging a PR deploys the devserver.
