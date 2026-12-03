@@ -1,0 +1,77 @@
+# Decisions
+
+Decisions that shaped the [roadmap](roadmap.md) or the product, newest
+first, with the reason for each. How something works goes in the
+[README](../README.md) and `AGENTS.md`; this file is for the order of the
+work and the choices behind it.
+
+Add an entry when the plan changes: what was decided, why, and what moved.
+
+## 2026-12-03: The repository is public
+
+The B2B portal's repository is private. This one is public: nothing in the
+code is a secret, required status checks on `main` and Actions minutes are
+free for a public repository, and the code can serve as an example in the
+courses. Course content and videos are in the database and on Mux, not in
+the repository. The cost: secrets stay in the environment, and member data
+stays out of issues, PRs, tests and logs.
+
+## 2026-12-03: The community is built in
+
+A separate tool such as Discourse or Circle with single sign-on would be
+less work. Built in, a discussion sits under the lesson it is about and
+members have one account and one place to be. It is step 5, after courses
+and exercises, so the first version can be small.
+
+## 2026-12-03: Login by emailed code, no passwords
+
+Kajabi does not export passwords, so every member would have had to reset
+theirs on the first visit. With a code sent by email nobody has a password
+to move, to forget or to leak. Learners who get a company seat log in the
+same way, with no invitation to accept.
+
+## 2026-12-03: Video on Mux
+
+Compared for about 300 members watching two hours a month, of a library of
+about 40 hours:
+
+- **Mux:** about $7 a month. The first 100,000 minutes delivered each
+  month are free, so only storage costs. Captions and signed playback are
+  included, and it has a player for React.
+- **Bunny Stream:** about $7 to $12 a month. Captions are a separate
+  product.
+- **Cloudflare Stream:** about $51 a month ($5 per 1,000 minutes stored,
+  $1 per 1,000 delivered).
+
+Mux it is. Its free "basic" quality may be soft for code on screen, which
+the roadmap checks before the upload (step 3).
+
+## 2026-12-03: MongoDB, on the cluster the B2B portal uses
+
+Postgres fits this data better: members, progress, submissions, threads.
+But companies buy school access in the B2B portal, and the portal is on
+MongoDB with Prisma. One cluster and one way to work with data across both
+apps is worth more than the better fit. The school has its own database and
+its own database user there, and the apps talk through the grants API, not
+through each other's collections.
+
+The cluster is on the Flex tier, which has one snapshot a day and no
+point-in-time restore. It moves to M10 before paying members arrive
+(step 2).
+
+## 2026-12-03: The same stack as the B2B portal
+
+The first plan was Next.js on Vercel with Postgres on Neon, Better Auth and
+Resend. The B2B portal already runs Next.js with Prisma on MongoDB, its own
+session code, Scaleway for email and Docker on Cloud Run, with lint rules,
+fakes, a sandbox and agent skills around it. The school follows the portal,
+so both are built, tested and deployed the same way and what is learned in
+one carries to the other. Cloud Run also costs less than Vercel's $20 a
+month at this size.
+
+## 2026-12-03: Replace Kajabi with our own app
+
+Software Design Mastery moves from Kajabi to an app of our own at
+school.arjancodes.com: video lessons, quizzes, exercises and a community,
+paid with a Stripe subscription in our own Stripe account. The B2B portal
+then grants access here, not in Kajabi.

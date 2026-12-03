@@ -71,8 +71,4 @@ Every reason a member has access is an `Entitlement`: a subscription or a compan
 
 ## Roadmap
 
-1. **Foundation:** login, subscriptions, company seats, member area. _This scaffold._
-2. **Courses:** courses, modules and lessons with Mux video, progress tracking.
-3. **Exercises and quizzes.**
-4. **Community.**
-5. **Migration from Kajabi** and the switch to `school.arjancodes.com`.
+The plan, in order, with what is done: [docs/roadmap.md](docs/roadmap.md). The reasons behind it are in [docs/decisions.md](docs/decisions.md). Bugs, features and chores are tracked in [GitHub issues](https://github.com/ArjanCodes/school/issues).
