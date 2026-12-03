@@ -34,12 +34,13 @@ services, and gives it the same safety net the portal has.
       devserver and one for production.
 - [ ] **Stripe in test mode.** The membership product and price, the
       webhook endpoint, the customer portal's settings, and Stripe Tax on.
-      Then the first full run by hand: log in, subscribe, cancel.
+      Their secrets replace the placeholders in `devserver.yaml`. Then the
+      first full run by hand: log in, subscribe, cancel.
 - [ ] **Email.** `school@arjancodes.com` as a sender in Scaleway, and a
       login code that arrives.
-- [ ] **Devserver on Cloud Run.** The portal's `devserver.yaml`: every push
-      to `main` builds the Docker image and deploys it to
-      `dev-school.arjancodes.com`.
+- [ ] **Devserver on Cloud Run.** (#2) The portal's `devserver.yaml`: every
+      push to `main` builds the Docker image and deploys it. Then its own
+      address, `dev-school.arjancodes.com`.
 - [ ] **Production on Cloud Run.** The portal's `release.yaml`: a GitHub
       release deploys the devserver's image to `school.arjancodes.com`.
       With it the `release` skill.
