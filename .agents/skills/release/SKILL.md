@@ -22,7 +22,9 @@ confirmation needed. Asked only to prepare one, stop at the draft (step 3).
 - The runs for that commit passed: `gh run list --commit <sha>` shows the
   quality checks and the devserver deploy. If one is still running, wait
   for it (`gh run watch <id> --exit-status`). A failed run stops the
-  release: report it, don't release around it.
+  release: report it, don't release around it. A commit that changed only
+  docs or skills has no devserver deploy: production then builds its image
+  from source, with the same contents as the devserver's last image.
 - Anything members or admins would notice since the last release? If not
   (docs, chores, tests only), don't release; say so.
 - Did `prisma/schema.prisma` change since the last release? Nothing pushes
@@ -70,7 +72,8 @@ gh release edit vX.Y.Z --draft=false --latest
   --exit-status` (a few minutes when it promotes the image).
 - The build job's log says whether it promoted the devserver image or
   built from source. Building from source means the image of that commit
-  was missing: say so in your report.
+  was missing: say so in your report, unless the devserver skipped that
+  commit (step 1).
 - `curl -sI <production>/auth/login` answers 200. Production is at
   `https://school-440082000484.europe-west1.run.app` until
   `school.arjancodes.com` points to it (roadmap step 7).

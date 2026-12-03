@@ -48,8 +48,8 @@ The repo pins pnpm in `packageManager`. Use `corepack enable`, or `npx -y pnpm@1
 ## Shipping
 
 - `quality.yaml`: lint, typecheck, unit tests and build on every PR and push to `main`.
-- `devserver.yaml`: every push to `main` builds a Docker image and deploys the devserver to Cloud Run (service `school-dev`), as the portal does.
-- `release.yaml`: publishing a GitHub release deploys production to Cloud Run (service `school`). It copies the devserver image of the release commit and builds from source only when that image is missing. So the image build must take no input that differs per environment: no build arguments, and all config at runtime.
+- `devserver.yaml`: a push to `main` builds a Docker image and deploys the devserver to Cloud Run (service `school-dev`), as the portal does. A push that changes only Markdown, `docs/`, skills or the other workflows deploys nothing (`paths-ignore` in the workflow).
+- `release.yaml`: publishing a GitHub release deploys production to Cloud Run (service `school`). It copies the devserver image of the release commit and builds from source when that image is missing, as it is for a commit the devserver skipped. So the image build must take no input that differs per environment: no build arguments, and all config at runtime.
 - Secrets come from Google Secret Manager. The workflows hold only their names and decide every value on the service, so a value set by hand in Cloud Run is gone after the next deploy. Stripe and the portal key are placeholders in both until Stripe is set up.
 - A new Cloud Run service answers 403 until the maintainer allows public access on it, once. Nothing pushes the Prisma schema to a deployed database: `pnpm db:push` is run by hand against it.
 - Agents never deploy or push to `main` by hand. They merge their PRs once CI passes (which deploys the devserver) and publish a release only when the maintainer asks for one, following the `release` skill.
