@@ -4,10 +4,12 @@ The order of the work. Why it is in this order, and when that changed, is
 in [decisions.md](decisions.md). Concrete work is tracked in GitHub issues;
 an item that has one shows its number.
 
-Where we are (2026-12-03): step 1 is done. The app builds and its tests
-pass, but it has never run against real services. Next is step 2, and from
-step 7 the question to Kajabi about moving the saved cards, because the
-answer takes weeks and decides how members move over.
+Where we are (2026-12-03): step 1 is done, and from step 2 the databases,
+email and both deploys. The devserver and production run and you can log
+in, but Stripe is not connected: both start with placeholders for it. Next
+is Stripe in test mode, and from step 7 the question to Kajabi about moving
+the saved cards, because the answer takes weeks and decides how members
+move over.
 
 Finished items are kept to one line, with the commits or PRs where the
 details are. How things work is in the [README](../README.md) and
@@ -26,25 +28,22 @@ details are. How things work is in the [README](../README.md) and
 
 ## 2. Running it for real
 
-The scaffold has only run in tests. This step puts it on a server with real
-services, and gives it the same safety net the portal has.
+This step puts the scaffold on a server with real services, and gives it
+the same safety net the portal has.
 
-- [ ] **Database.** A `school` database on the shared MongoDB cluster, with
-      a database user that can reach only that database, one for the
-      devserver and one for production.
+- [x] **Databases** on the shared MongoDB cluster: `school-dev` and
+      `school`, each with a user that can reach only that database.
+- [x] **Email**: login codes sent from `school@arjancodes.com` (#3).
+- [x] **Devserver on Cloud Run**, at `dev-school.arjancodes.com`, deployed
+      when a push to `main` changes the app (#2, #3, #6).
+- [x] **Production on Cloud Run**, at `school.arjancodes.com`, deployed by
+      a GitHub release, with the `release` skill (#4, #5).
 - [ ] **Stripe in test mode.** The membership product and price, the
       webhook endpoint, the customer portal's settings, and Stripe Tax on.
       Their secrets replace the placeholders in `devserver.yaml`. Then the
       first full run by hand: log in, subscribe, cancel.
-- [ ] **Email.** `school@arjancodes.com` as a sender in Scaleway, and a
-      login code that arrives.
-- [ ] **Devserver on Cloud Run.** (#2) The portal's `devserver.yaml`: every
-      push to `main` builds the Docker image and deploys it. Then its own
-      address, `dev-school.arjancodes.com`.
-- [ ] **Production on Cloud Run.** (#4) The portal's `release.yaml`: a
-      GitHub release deploys the devserver's image to production. With it
-      the `release` skill. Its address, `school.arjancodes.com`, comes
-      with the switch (step 7).
+- [ ] **Stripe in live mode**, and the key the B2B portal calls the grants
+      API with. Their secrets replace the placeholders in `release.yaml`.
 - [ ] **Required checks on `main`.** The repo is public, so branch
       protection with required status checks is free.
 - [ ] **Sandbox.** Fakes of Stripe and Scaleway, a seeded copy of the app
@@ -130,6 +129,6 @@ the courses its seats give access to are in the school.
 - [ ] **Import progress**, if Kajabi exports it.
 - [ ] **Both running side by side** for a short period, with the school on
       its devserver address, and a few members trying it.
-- [ ] **The switch.** `school.arjancodes.com` points to the school, the
-      announcement goes out, and Kajabi is cancelled once the last paid
-      period there has ended.
+- [ ] **The switch.** The announcement goes out, with
+      `school.arjancodes.com` as the address, and Kajabi is cancelled once
+      the last paid period there has ended.

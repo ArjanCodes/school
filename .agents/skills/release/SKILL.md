@@ -74,9 +74,7 @@ gh release edit vX.Y.Z --draft=false --latest
   built from source. Building from source means the image of that commit
   was missing: say so in your report, unless the devserver skipped that
   commit (step 1).
-- `curl -sI <production>/auth/login` answers 200. Production is at
-  `https://school-440082000484.europe-west1.run.app` until
-  `school.arjancodes.com` points to it (roadmap step 7).
+- `curl -sI https://school.arjancodes.com/auth/login` answers 200.
 - A 403 from "Google Frontend" on a service that was just created means
   nobody may call it yet: the maintainer allows public access once, in the
   Cloud Run console or with `gcloud run services add-iam-policy-binding

@@ -7,6 +7,17 @@ work and the choices behind it.
 
 Add an entry when the plan changes: what was decided, why, and what moved.
 
+## 2026-12-03: Both servers first, Stripe after
+
+The roadmap had Stripe in test mode before the first deploy. The devserver
+and production came first instead, so that every later change is tried on
+a server from the day it merges. Until Stripe is set up, both start with
+placeholders for it: a fixed value for the key and the price, and a random
+value on every deploy for the webhook secret and the portal key, so the
+webhook and the grants API reject every call. `school.arjancodes.com`
+already points to production: you can log in there, and subscribing does
+not work yet.
+
 ## 2026-12-03: The repository is public
 
 The B2B portal's repository is private. This one is public: nothing in the
