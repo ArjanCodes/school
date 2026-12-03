@@ -4,6 +4,15 @@ on:
   push:
     branches:
       - main
+    # No deploy for a push that changes only files the image and this
+    # deploy are not made from. `.dockerignore` keeps these out of the image.
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - ".agents/**"
+      - ".github/dependabot.yml"
+      - ".github/workflows/quality.yaml"
+      - ".github/workflows/release.yaml"
 
 permissions:
   contents: read
