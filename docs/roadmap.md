@@ -41,9 +41,10 @@ services, and gives it the same safety net the portal has.
 - [ ] **Devserver on Cloud Run.** (#2) The portal's `devserver.yaml`: every
       push to `main` builds the Docker image and deploys it. Then its own
       address, `dev-school.arjancodes.com`.
-- [ ] **Production on Cloud Run.** The portal's `release.yaml`: a GitHub
-      release deploys the devserver's image to `school.arjancodes.com`.
-      With it the `release` skill.
+- [ ] **Production on Cloud Run.** (#4) The portal's `release.yaml`: a
+      GitHub release deploys the devserver's image to production. With it
+      the `release` skill. Its address, `school.arjancodes.com`, comes
+      with the switch (step 7).
 - [ ] **Required checks on `main`.** The repo is public, so branch
       protection with required status checks is free.
 - [ ] **Sandbox.** Fakes of Stripe and Scaleway, a seeded copy of the app

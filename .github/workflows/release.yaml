@@ -1,0 +1,147 @@
+name: School - Production Deployment
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  PROJECT_ID: arjancodes-gcp
+  PROJECT_NUMBER: 440082000484
+  SERVICE_NAME: school
+  REGION: europe-west1
+  APP_ENV: production
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.image.outputs.name }}@${{ steps.digest.outputs.digest }}
+    steps:
+      - name: Authenticate with Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+
+      - name: Get Access Token
+        id: get-access-token
+        run: |
+          token="$(gcloud auth print-access-token)"
+          echo "::add-mask::$token"
+          echo "access-token=$token" >> "$GITHUB_OUTPUT"
+
+      - name: Docker Auth
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: oauth2accesstoken
+          password: ${{ steps.get-access-token.outputs.access-token }}
+          registry: ${{ env.REGION }}-docker.pkg.dev
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Set image names
+        id: image
+        run: |
+          registry="${REGION}-docker.pkg.dev/${PROJECT_ID}"
+          echo "name=${registry}/${SERVICE_NAME}/${APP_ENV}" >> "$GITHUB_OUTPUT"
+          echo "devserver=${registry}/school-dev/devserver" >> "$GITHUB_OUTPUT"
+
+      - name: Promote the devserver image of this commit
+        id: promote
+        env:
+          SOURCE: ${{ steps.image.outputs.devserver }}
+          TARGET: ${{ steps.image.outputs.name }}
+        run: |
+          if ! docker buildx imagetools inspect "${SOURCE}:${IMAGE_TAG}" > /dev/null 2>&1; then
+            echo "The devserver has no image for ${IMAGE_TAG}. Building from source."
+            echo "promoted=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          docker buildx imagetools create --prefer-index=false \
+            --tag "${TARGET}:${IMAGE_TAG}" --tag "${TARGET}:latest" \
+            "${SOURCE}:${IMAGE_TAG}"
+          echo "promoted=true" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout code
+        if: steps.promote.outputs.promoted != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build and Push Container
+        if: steps.promote.outputs.promoted != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          provenance: false
+          sbom: false
+          tags: |
+            ${{ steps.image.outputs.name }}:latest
+            ${{ steps.image.outputs.name }}:${{ env.IMAGE_TAG }}
+          cache-from: |
+            type=registry,ref=${{ steps.image.outputs.name }}:buildcache
+            type=registry,ref=${{ steps.image.outputs.devserver }}:buildcache
+          cache-to: type=registry,ref=${{ steps.image.outputs.name }}:buildcache,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
+
+      - name: Read the image digest
+        id: digest
+        env:
+          TARGET: ${{ steps.image.outputs.name }}
+        run: |
+          digest="$(docker buildx imagetools inspect "${TARGET}:${IMAGE_TAG}" --format '{{.Manifest.Digest}}')"
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Authenticate with Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      # Stripe and the B2B portal are not connected yet, and the app does not
+      # start without a value for each. The webhook secret and the portal key
+      # are what callers are checked against, so they get a random value
+      # nobody knows: the webhook and the grants API then reject every call.
+      # Replace all four with Secret Manager secrets when Stripe is set up.
+      - name: Make placeholders for what is not set up yet
+        id: placeholder
+        run: |
+          for name in webhook-secret portal-key; do
+            value="$(openssl rand -hex 32)"
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_OUTPUT"
+          done
+
+      - name: Deploy to Cloud Run
+        uses: google-github-actions/deploy-cloudrun@2028e2d7d30a78c6910e0632e48dd561b064884d # v3.0.1
+        with:
+          service: ${{ env.SERVICE_NAME }}
+          region: ${{ env.REGION }}
+          image: ${{ needs.build.outputs.image }}
+          # This file decides every value: nothing set by hand on the service
+          # survives a deploy.
+          env_vars_update_strategy: overwrite
+          secrets_update_strategy: overwrite
+          env_vars: |
+            APP_ENV=${{ env.APP_ENV }}
+            STRIPE_SECRET_KEY=sk_test_not_set_up
+            STRIPE_MEMBERSHIP_PRICE_ID=price_not_set_up
+            STRIPE_WEBHOOK_SECRET=${{ steps.placeholder.outputs.webhook-secret }}
+            BUSINESS_PORTAL_API_KEY=${{ steps.placeholder.outputs.portal-key }}
+          secrets: |
+            DATABASE_URL=projects/${{ env.PROJECT_NUMBER }}/secrets/SCHOOL_MONGODB_URI:latest
+            SCALEWAY_ACCESS_KEY=projects/${{ env.PROJECT_NUMBER }}/secrets/SCALEWAY_ACCESS_KEY:latest
+            SCALEWAY_SECRET_KEY=projects/${{ env.PROJECT_NUMBER }}/secrets/SCALEWAY_SECRET_KEY:latest
+            SCALEWAY_PROJECT_ID=projects/${{ env.PROJECT_NUMBER }}/secrets/SCALEWAY_PROJECT_ID:latest
+            SCALEWAY_ORGANIZATION_ID=projects/${{ env.PROJECT_NUMBER }}/secrets/SCALEWAY_ORGANIZATION_ID:latest
