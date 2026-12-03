@@ -1,0 +1,42 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # Prisma 7 needs a driver adapter and has none for MongoDB. Drop this once it does.
+      - dependency-name: prisma
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/*"
+        update-types: ["version-update:semver-major"]
+      # Pinned to the versions the B2B portal uses; bump them together with the portal.
+      - dependency-name: stripe
+      - dependency-name: "@scaleway/sdk"
+      - dependency-name: "@scaleway/sdk-client"
+    groups:
+      npm:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    ignore:
+      # The Node major changes in .node-version and the Dockerfile together.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]

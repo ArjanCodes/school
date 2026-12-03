@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String    @id @default(auto()) @map("_id") @db.ObjectId
+  email            String    @unique
+  name             String?
+  /// Set the first time the member starts a checkout. Not unique in the
+  /// schema: MongoDB would treat every missing value as a duplicate.
+  stripeCustomerId String?
+  isAdmin          Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+  lastActive       DateTime?
+
+  sessions     Session[]
+  entitlements Entitlement[]
+
+  @@index([stripeCustomerId])
+  @@map("users")
+}
+
+/// The id is the SHA-256 hash of the token in the cookie, so a database leak
+/// does not hand out working sessions.
+model Session {
+  id        String   @id @map("_id")
+  userId    String   @db.ObjectId
+  expiresAt DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// A one-time login code. Only its hash is stored. One live code per email.
+model LoginCode {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  email     String   @unique
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+
+  @@map("login_codes")
+}
+
+enum EntitlementSource {
+  /// The member's own Stripe subscription. `sourceRef` is the subscription id.
+  SUBSCRIPTION
+  /// A seat a company bought in the B2B portal. `sourceRef` is the Stripe
+  /// product id the portal sells the seat under.
+  BUSINESS_SEAT
+}
+
+/// What gives a member access. Access checks read only this collection, so
+/// it does not matter whether the access was paid by the member or by their
+/// employer.
+model Entitlement {
+  id              String            @id @default(auto()) @map("_id") @db.ObjectId
+  userId          String            @db.ObjectId
+  source          EntitlementSource
+  sourceRef       String
+  stripeProductId String
+  /// End of the paid period. Null means it has no end date of its own.
+  activeUntil     DateTime?
+  revokedAt       DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, source, sourceRef])
+  @@index([sourceRef])
+  @@map("entitlements")
+}

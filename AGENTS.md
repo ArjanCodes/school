@@ -1,0 +1,50 @@
+# School
+
+The ArjanCodes school at school.arjancodes.com: Software Design Mastery's video lessons, quizzes, exercises and community, paid for with a Stripe subscription or through a company seat bought in the B2B portal. It replaces Kajabi.
+Next.js 16 (App Router, server actions), React 19, Prisma 6 on MongoDB, Tailwind 4 with shadcn/ui. Integrations: Stripe (subscriptions), Scaleway (email). Video (Mux) comes with the courses.
+
+The stack, tooling and conventions follow `ArjanCodes/b2b-portal`. When in doubt about how something is done here, look at how the portal does it.
+
+Skills for the work in this repo are in `.agents/skills/` (`.claude/skills` links there). Start with `school-guidelines`.
+
+## Commands
+
+The repo pins pnpm in `packageManager`. Use `corepack enable`, or `npx -y pnpm@10.33.4 <command>` where corepack is missing.
+
+- Install: `pnpm install`, then `pnpm db:generate`. Typecheck and build fail without the generated Prisma client. Run it again after you edit `prisma/schema.prisma`.
+- Dev: `pnpm dev` (port 3000). Needs a filled `.env` from `.env.example`; `src/instrumentation.ts` throws on startup if a value is missing.
+- Verify: `pnpm verify` runs db:generate, lint, typecheck and unit tests in CI order and stops at the first failure. Work is done when it passes.
+- Lint: `pnpm lint` (Biome with the GritQL rules in `lint/`, then knip for unused files, exports and dependencies). Format: `pnpm format`.
+- Unit tests: `pnpm test` (Vitest, `src/**/*.test.ts`). No env needed: the run boots one in-memory MongoDB and each test file gets its own database. Import `db` from `tests/helpers/unit` in tests that touch the database; it empties the database before each test. Name those files `*.mongo.test.ts`.
+- Build: `pnpm build`. Set `DATABASE_URL=test` when building without an `.env`, as CI does.
+- Email preview: `pnpm dev:email` (port 3001).
+
+## Structure
+
+- `src/features/<domain>/`: one vertical per domain (`auth`, `entitlements`, `billing`). Read `src/features/README.md` before you add files.
+- `src/app/auth` is login, `src/app/dashboard` the member area, `src/app/api/stripe` the Stripe webhook, `src/app/api/internal/grants` the API the B2B portal calls for seats.
+- `src/lib/`: shared infra (sessions in `auth/`, `safe-action.ts`, integration clients, logger, rate limit).
+- `src/emails/`: React Email templates. They use `src/lib/email-theme.ts` for colours.
+
+## How access works
+
+- Access is decided in one place: `hasAccess` in `src/features/entitlements/core.ts`, over the `Entitlement` collection.
+- A member's own subscription: the Stripe webhook reads the subscription as Stripe has it now and mirrors it with `syncSubscription`. Never trust the copy inside the event: events arrive out of order and are redelivered.
+- A company seat: the B2B portal calls `PUT` / `DELETE /api/internal/grants` with `{ stripeProductId, email, name }` and the shared `BUSINESS_PORTAL_API_KEY`. These replace its Kajabi grant and revoke calls.
+- Every write to entitlements must be safe to repeat.
+
+## Conventions and gotchas
+
+- Next.js 16 differs from older versions. Read the guide in `node_modules/next/dist/docs/` before you use a Next API. `agentRules: false` in `next.config.ts` stops `next dev` from writing this rule into `AGENTS.md`.
+- Login is by emailed code only: there are no passwords. Codes and session tokens are stored as SHA-256 hashes.
+- Mutations use next-safe-action through `publicActionClient` (rate limited, for logged-out flows) or `authActionClient` from `src/lib/safe-action.ts`.
+- `.gitignore` ignores `*.js`. Write config and code as `.ts` or `.mjs`.
+- Prisma on MongoDB: an optional field you leave out of a create is not stored at all, and `field: null` does not match a missing field. Write optional fields that queries filter on (`activeUntil`, `revokedAt`) explicitly, as `null` when empty. A unique index on an optional field treats every missing value as a duplicate, so don't add one (see `stripeCustomerId`).
+- `stripe` and `@scaleway/sdk*` are pinned to the B2B portal's versions. The Stripe API version is set in `src/lib/integrations/stripe.ts`.
+- Stripe Checkout uses automatic tax and tax ID collection, so Stripe Tax must be on in the account.
+- This repo is public. Never commit secrets, and keep member data (names, emails, invoices) out of issues, PRs, tests and logs.
+
+## Shipping
+
+- `quality.yaml`: lint, typecheck, unit tests and build on every PR and push to `main`.
+- Deploys are not set up yet. They will follow the portal: Docker images on Cloud Run, a devserver on every push to `main` and production on a GitHub release. The `Dockerfile` is ready for that: no build arguments, all config at runtime.

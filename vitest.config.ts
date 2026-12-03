@@ -1,0 +1,14 @@
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  resolve: {
+    tsconfigPaths: true,
+  },
+  test: {
+    environment: "node",
+    pool: "threads",
+    globalSetup: ["tests/setup/unit-global.ts"],
+    setupFiles: ["tests/setup/unit-env.ts"],
+    include: ["src/**/*.{test,spec}.{ts,tsx}"],
+  },
+});
