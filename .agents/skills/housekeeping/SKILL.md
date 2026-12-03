@@ -62,7 +62,7 @@ something to show: "nothing to tidy" is a fine answer.
      clearer now, not for hypothetical needs.
 6. **Easier to work on.** Would a better name, a short comment saying _why_,
    a test for the case just fixed, or a gotcha added to a skill save the
-   next person time? Do the docs (`AGENTS.md`, README,
+   next person time? Do the docs (`AGENTS.md`, README, `docs/`,
    `src/features/README.md`) still match the code? Does every new
    test guard behaviour (`prune-tests` skill)?
 7. **Security.** Does the code touch one of these? Then read it as someone
@@ -194,8 +194,9 @@ piece of code.
    true? Does the file, function, command or setting it names still exist?
    Fix or remove the ones that aren't, and merge the ones that say the
    same thing.
-5. **The repo.** Close issues whose work is done. Delete branches that are
-   merged (`git branch -r --merged origin/main`).
+5. **The repo.** Close issues whose work is done and tick their roadmap
+   items (`docs/roadmap.md`). Delete branches that are merged
+   (`git branch -r --merged origin/main`).
 
 ## Checks
 

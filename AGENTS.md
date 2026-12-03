@@ -25,6 +25,7 @@ The repo pins pnpm in `packageManager`. Use `corepack enable`, or `npx -y pnpm@1
 - `src/app/auth` is login, `src/app/dashboard` the member area, `src/app/api/stripe` the Stripe webhook, `src/app/api/internal/grants` the API the B2B portal calls for seats.
 - `src/lib/`: shared infra (sessions in `auth/`, `safe-action.ts`, integration clients, logger, rate limit).
 - `src/emails/`: React Email templates. They use `src/lib/email-theme.ts` for colours.
+- `docs/`: `roadmap.md` is the plan, in order, with what is done. `decisions.md` has the reasons behind it, newest first.
 
 ## How access works
 
