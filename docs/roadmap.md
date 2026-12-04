@@ -4,12 +4,12 @@ The order of the work. Why it is in this order, and when that changed, is
 in [decisions.md](decisions.md). Concrete work is tracked in GitHub issues;
 an item that has one shows its number.
 
-Where we are (2026-12-03): step 1 is done, and from step 2 the databases,
-email and both deploys. The devserver and production run and you can log
-in, but Stripe is not connected: both start with placeholders for it. Next
-is Stripe in test mode, and from step 7 the question to Kajabi about moving
-the saved cards, because the answer takes weeks and decides how members
-move over.
+Where we are (2026-12-04): step 1 is done, and from step 2 the databases,
+email, both deploys and Stripe in test mode. On the devserver you can log
+in, subscribe and cancel; production still starts with placeholders for
+Stripe. Next is Stripe in live mode, and from step 7 the question to Kajabi
+about moving the saved cards, because the answer takes weeks and decides
+how members move over.
 
 Finished items are kept to one line, with the commits or PRs where the
 details are. How things work is in the [README](../README.md) and
@@ -38,10 +38,8 @@ the same safety net the portal has.
       when a push to `main` changes the app (#2, #3, #6).
 - [x] **Production on Cloud Run**, at `school.arjancodes.com`, deployed by
       a GitHub release, with the `release` skill (#4, #5).
-- [ ] **Stripe in test mode.** The membership product and price, the
-      webhook endpoint, the customer portal's settings, and Stripe Tax on.
-      Their secrets replace the placeholders in `devserver.yaml`. Then the
-      first full run by hand: log in, subscribe, cancel.
+- [x] **Stripe in test mode** on the devserver, tried by hand: log in,
+      subscribe, cancel (#9).
 - [ ] **Stripe in live mode**, and the key the B2B portal calls the grants
       API with. Their secrets replace the placeholders in `release.yaml`.
 - [ ] **Required checks on `main`.** The repo is public, so branch
