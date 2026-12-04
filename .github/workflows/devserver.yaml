@@ -90,19 +90,17 @@ jobs:
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
 
-      # Stripe and the B2B portal are not connected yet, and the app does not
-      # start without a value for each. The webhook secret and the portal
-      # key are what callers are checked against, so they get a random value
-      # nobody knows: the webhook and the grants API then reject every call.
-      # Replace all four with Secret Manager secrets when Stripe is set up.
-      - name: Make placeholders for what is not set up yet
+      # The B2B portal is not connected yet, and the app does not start
+      # without its key. The key is what the grants API checks callers
+      # against, so it gets a random value nobody knows and every call is
+      # rejected. Replace it with a Secret Manager secret when the portal
+      # switches to the school.
+      - name: Make a placeholder for the portal key
         id: placeholder
         run: |
-          for name in webhook-secret portal-key; do
-            value="$(openssl rand -hex 32)"
-            echo "::add-mask::$value"
-            echo "$name=$value" >> "$GITHUB_OUTPUT"
-          done
+          value="$(openssl rand -hex 32)"
+          echo "::add-mask::$value"
+          echo "portal-key=$value" >> "$GITHUB_OUTPUT"
 
       - name: Deploy to Cloud Run
         uses: google-github-actions/deploy-cloudrun@2028e2d7d30a78c6910e0632e48dd561b064884d # v3.0.1
@@ -116,12 +114,12 @@ jobs:
           secrets_update_strategy: overwrite
           env_vars: |
             APP_ENV=${{ env.APP_ENV }}
-            STRIPE_SECRET_KEY=sk_test_not_set_up
-            STRIPE_MEMBERSHIP_PRICE_ID=price_not_set_up
-            STRIPE_WEBHOOK_SECRET=${{ steps.placeholder.outputs.webhook-secret }}
+            STRIPE_MEMBERSHIP_PRICE_ID=price_1Uizdl7brNBk778jLUsd2ZW2
             BUSINESS_PORTAL_API_KEY=${{ steps.placeholder.outputs.portal-key }}
           secrets: |
             DATABASE_URL=projects/${{ env.PROJECT_NUMBER }}/secrets/SCHOOL_MONGODB_URI_DEV:latest
+            STRIPE_SECRET_KEY=projects/${{ env.PROJECT_NUMBER }}/secrets/SCHOOL_STRIPE_SECRET_KEY_DEV:latest
+            STRIPE_WEBHOOK_SECRET=projects/${{ env.PROJECT_NUMBER }}/secrets/SCHOOL_STRIPE_WEBHOOK_SECRET_DEV:latest
             SCALEWAY_ACCESS_KEY=projects/${{ env.PROJECT_NUMBER }}/secrets/SCALEWAY_ACCESS_KEY:latest
             SCALEWAY_SECRET_KEY=projects/${{ env.PROJECT_NUMBER }}/secrets/SCALEWAY_SECRET_KEY:latest
             SCALEWAY_PROJECT_ID=projects/${{ env.PROJECT_NUMBER }}/secrets/SCALEWAY_PROJECT_ID:latest

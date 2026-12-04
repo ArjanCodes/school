@@ -29,6 +29,11 @@ git worktree; nobody edits the main checkout directly.
 - A new worktree has no `node_modules` and no Prisma client: run `pnpm
   install && pnpm db:generate` before building, testing or running the
   app there.
+- A new worktree has no `.env` either: git ignores it. Keep the one real
+  `.env` in the main checkout and link it in, so a value written from a
+  worktree isn't lost with it: `[ -e .env ] || ln -s "$(cd "$(git
+  rev-parse --git-common-dir)/.." && pwd)/.env" .env`. T3 Code's setup
+  script for the project does this when it creates a worktree.
 - **When the PR is merged**, clean up: leave the worktree, remove it (`git
   worktree remove <path>`, the path `t3_worktree_status` or `git worktree
   list` gives), delete the branch locally and on GitHub (`git branch -D

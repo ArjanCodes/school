@@ -19,7 +19,7 @@ pnpm db:push           # create the collections and indexes
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). To receive Stripe webhooks locally, run `stripe listen --forward-to localhost:3000/api/stripe` and put the signing secret it prints in `STRIPE_WEBHOOK_SECRET`.
+Open [http://localhost:3000](http://localhost:3000). To receive Stripe webhooks locally, run `stripe listen --forward-to localhost:3000/api/stripe --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted` and put the signing secret it prints in `STRIPE_WEBHOOK_SECRET` (`stripe listen --print-secret` prints it on its own).
 
 ## Architecture
 
