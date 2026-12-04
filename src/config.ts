@@ -20,7 +20,7 @@ const envConfigs: Record<Environment, { url: string }> = {
     url: "http://localhost:3000",
   },
   devserver: {
-    url: "https://dev-school.arjancodes.com",
+    url: "https://school-dev.arjancodes.com",
   },
   production: {
     url: "https://school.arjancodes.com",
