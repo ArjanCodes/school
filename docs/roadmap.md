@@ -34,7 +34,7 @@ the same safety net the portal has.
 - [x] **Databases** on the shared MongoDB cluster: `school-dev` and
       `school`, each with a user that can reach only that database.
 - [x] **Email**: login codes sent from `school@arjancodes.com` (#3).
-- [x] **Devserver on Cloud Run**, at `dev-school.arjancodes.com`, deployed
+- [x] **Devserver on Cloud Run**, at `school-dev.arjancodes.com`, deployed
       when a push to `main` changes the app (#2, #3, #6).
 - [x] **Production on Cloud Run**, at `school.arjancodes.com`, deployed by
       a GitHub release, with the `release` skill (#4, #5).
