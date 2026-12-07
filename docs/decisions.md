@@ -7,6 +7,33 @@ work and the choices behind it.
 
 Add an entry when the plan changes: what was decided, why, and what moved.
 
+## 2026-12-07: The MongoDB driver, not Prisma
+
+The school followed the B2B portal onto Prisma. Prisma 7 does not support
+MongoDB, version 6 had its last release in April 2026, and Prisma 8 has
+MongoDB only in early access. That is a version that no longer moves, with
+a client to generate before anything builds and a schema to push by hand
+to every database.
+
+The school now uses the official MongoDB driver, with the types of its
+documents written in TypeScript (#11). It is the first of the ArjanCodes
+apps on MongoDB to switch, because it is the smallest: four collections,
+and no courses yet. The newsletter platform starts on the driver. The
+portal stays on Prisma until this has run for a while.
+
+What it changes:
+
+- **No migration.** The documents and the indexes keep the shape and the
+  names Prisma gave them, so the devserver's and production's databases
+  work as they are.
+- **The app creates its indexes when it starts.** Nobody pushes a schema
+  to a database any more.
+- **Writes that must be safe to repeat are one database command.** With
+  Prisma an upsert was a read followed by a write.
+- **The school no longer matches the portal here,** which the decision
+  below wanted. Sessions, Stripe, email, the lint rules and the deploys
+  are still the same in both.
+
 ## 2026-12-03: Both servers first, Stripe after
 
 The roadmap had Stripe in test mode before the first deploy. The devserver

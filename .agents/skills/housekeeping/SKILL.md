@@ -166,8 +166,7 @@ piece of code.
    - Open Dependabot PRs: `gh pr list --author app/dependabot`. Is one
      red or waiting? Find out why.
    - Major versions: `pnpm outdated </dev/null`. Each major gets its own
-     issue, unless one is open already. Prisma 7 waits for a MongoDB
-     driver adapter (the comment in `dependabot.yml`).
+     issue, unless one is open already.
    - The SDKs pinned to the portal's versions (`stripe`, `@scaleway/sdk`,
      `@scaleway/sdk-client`): update them together with the portal.
    - Node: `.node-version` and the `Dockerfile` change their major

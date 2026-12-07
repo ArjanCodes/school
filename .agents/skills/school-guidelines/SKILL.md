@@ -26,9 +26,8 @@ git worktree; nobody edits the main checkout directly.
   - **Elsewhere:** `git fetch origin && git worktree add
     .claude/worktrees/<name> -b <branch> origin/main` (or `EnterWorktree`).
     Git ignores `.claude/worktrees/`.
-- A new worktree has no `node_modules` and no Prisma client: run `pnpm
-  install && pnpm db:generate` before building, testing or running the
-  app there.
+- A new worktree has no `node_modules`: run `pnpm install` before
+  building, testing or running the app there.
 - A new worktree has no `.env` either: git ignores it. Keep the one real
   `.env` in the main checkout and link it in, so a value written from a
   worktree isn't lost with it: `[ -e .env ] || ln -s "$(cd "$(git
@@ -39,8 +38,7 @@ git worktree; nobody edits the main checkout directly.
   list` gives), delete the branch locally and on GitHub (`git branch -D
   <branch>`, `git push origin --delete <branch>` if the merge didn't),
   `git worktree prune`, and `git pull` on `main` in the main checkout. Run
-  `pnpm install` there too when the pull changed `pnpm-lock.yaml`, and
-  `pnpm db:generate` when it changed `prisma/schema.prisma`.
+  `pnpm install` there too when the pull changed `pnpm-lock.yaml`.
 
 ## Code quality: the housekeeping skill
 

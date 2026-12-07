@@ -1,5 +1,7 @@
+import { ObjectId } from "mongodb";
 import type Stripe from "stripe";
-import db from "@/lib/db";
+import { findOrCreateUser } from "@/lib/auth/users";
+import db, { type Entitlement } from "@/lib/db";
 import { logger } from "@/lib/helpers/logger";
 
 /**
@@ -13,16 +15,29 @@ const ACCESS_STATUSES: ReadonlySet<Stripe.Subscription.Status> = new Set([
   "past_due",
 ]);
 
-export async function hasAccess(userId: string, now = new Date()) {
-  const entitlement = await db.entitlement.findFirst({
-    where: {
+export async function hasAccess(userId: ObjectId, now = new Date()) {
+  const entitlement = await db.entitlements.findOne(
+    {
       userId,
       revokedAt: null,
-      OR: [{ activeUntil: null }, { activeUntil: { gt: now } }],
+      $or: [{ activeUntil: null }, { activeUntil: { $gt: now } }],
     },
-    select: { id: true },
-  });
+    { projection: { _id: 1 } },
+  );
   return entitlement !== null;
+}
+
+/** Creates the entitlement or brings it up to date. Safe to repeat. */
+async function upsertEntitlement(
+  key: Pick<Entitlement, "userId" | "source" | "sourceRef">,
+  data: Pick<Entitlement, "stripeProductId" | "activeUntil" | "revokedAt">,
+) {
+  const now = new Date();
+  await db.entitlements.updateOne(
+    key,
+    { $set: { ...data, updatedAt: now }, $setOnInsert: { createdAt: now } },
+    { upsert: true },
+  );
 }
 
 const idOf = (value: string | { id: string }) =>
@@ -36,12 +51,11 @@ const idOf = (value: string | { id: string }) =>
  */
 export async function syncSubscription(subscription: Stripe.Subscription) {
   const customerId = idOf(subscription.customer);
+  const { userId = "" } = subscription.metadata;
   const user =
-    (await db.user.findFirst({ where: { stripeCustomerId: customerId } })) ??
-    (subscription.metadata.userId
-      ? await db.user.findUnique({
-          where: { id: subscription.metadata.userId },
-        })
+    (await db.users.findOne({ stripeCustomerId: customerId })) ??
+    (ObjectId.isValid(userId)
+      ? await db.users.findOne({ _id: new ObjectId(userId) })
       : null);
 
   if (!user) {
@@ -60,28 +74,15 @@ export async function syncSubscription(subscription: Stripe.Subscription) {
 
   const hasAccessNow = ACCESS_STATUSES.has(subscription.status);
   const periodEnd = Math.max(...items.map((item) => item.current_period_end));
-  const data = {
-    stripeProductId: idOf(firstItem.price.product),
-    activeUntil: new Date(periodEnd * 1000),
-    revokedAt: hasAccessNow ? null : new Date(),
-  };
 
-  await db.entitlement.upsert({
-    where: {
-      userId_source_sourceRef: {
-        userId: user.id,
-        source: "SUBSCRIPTION",
-        sourceRef: subscription.id,
-      },
+  await upsertEntitlement(
+    { userId: user._id, source: "SUBSCRIPTION", sourceRef: subscription.id },
+    {
+      stripeProductId: idOf(firstItem.price.product),
+      activeUntil: new Date(periodEnd * 1000),
+      revokedAt: hasAccessNow ? null : new Date(),
     },
-    create: {
-      userId: user.id,
-      source: "SUBSCRIPTION",
-      sourceRef: subscription.id,
-      ...data,
-    },
-    update: data,
-  });
+  );
 }
 
 type SeatGrant = { stripeProductId: string; email: string; name?: string };
@@ -96,29 +97,12 @@ export async function grantBusinessSeat({
   email,
   name,
 }: SeatGrant) {
-  const user = await db.user.upsert({
-    where: { email },
-    create: { email, name },
-    update: {},
-  });
-  const data = { stripeProductId, activeUntil: null, revokedAt: null };
+  const user = await findOrCreateUser(email, name);
 
-  await db.entitlement.upsert({
-    where: {
-      userId_source_sourceRef: {
-        userId: user.id,
-        source: "BUSINESS_SEAT",
-        sourceRef: stripeProductId,
-      },
-    },
-    create: {
-      userId: user.id,
-      source: "BUSINESS_SEAT",
-      sourceRef: stripeProductId,
-      ...data,
-    },
-    update: data,
-  });
+  await upsertEntitlement(
+    { userId: user._id, source: "BUSINESS_SEAT", sourceRef: stripeProductId },
+    { stripeProductId, activeUntil: null, revokedAt: null },
+  );
 }
 
 /** Ends access through a company seat. Revoking twice changes nothing. */
@@ -126,18 +110,19 @@ export async function revokeBusinessSeat({
   stripeProductId,
   email,
 }: Omit<SeatGrant, "name">) {
-  const user = await db.user.findUnique({ where: { email } });
+  const user = await db.users.findOne({ email });
   if (!user) {
     return;
   }
 
-  await db.entitlement.updateMany({
-    where: {
-      userId: user.id,
+  const now = new Date();
+  await db.entitlements.updateOne(
+    {
+      userId: user._id,
       source: "BUSINESS_SEAT",
       sourceRef: stripeProductId,
       revokedAt: null,
     },
-    data: { revokedAt: new Date() },
-  });
+    { $set: { revokedAt: now, updatedAt: now } },
+  );
 }

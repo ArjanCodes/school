@@ -41,7 +41,7 @@ export const verifyLoginCodeAction = publicActionClient
         "That code is wrong or has expired. Check the email, or ask for a new code.",
       );
     }
-    await setSessionCookie(await createSession(user.id));
+    await setSessionCookie(await createSession(user._id));
     redirect("/dashboard");
   });
 

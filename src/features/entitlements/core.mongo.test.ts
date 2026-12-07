@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { describe, expect, it } from "vitest";
+import { findOrCreateUser } from "@/lib/auth/users";
 import { db } from "../../../tests/helpers/unit";
 import {
   grantBusinessSeat,
@@ -32,10 +33,21 @@ function subscription(
   } as unknown as Stripe.Subscription;
 }
 
-const seedMember = () =>
-  db.user.create({
-    data: { email: "member@example.test", stripeCustomerId: "cus_1" },
-  });
+/** A member who has started a checkout, so Stripe knows them as `cus_1`. */
+async function seedMember(email = "member@example.test") {
+  const user = await findOrCreateUser(email);
+  await db.users.updateOne(
+    { _id: user._id },
+    { $set: { stripeCustomerId: "cus_1" } },
+  );
+  return user;
+}
+
+async function memberByEmail(email: string) {
+  const user = await db.users.findOne({ email });
+  if (!user) throw new Error(`No member with email ${email}`);
+  return user;
+}
 
 describe("subscriptions", () => {
   it("gives access while the subscription is active", async () => {
@@ -43,7 +55,7 @@ describe("subscriptions", () => {
 
     await syncSubscription(subscription());
 
-    expect(await hasAccess(user.id)).toBe(true);
+    expect(await hasAccess(user._id)).toBe(true);
   });
 
   it("ends access when the subscription is canceled", async () => {
@@ -52,7 +64,7 @@ describe("subscriptions", () => {
 
     await syncSubscription(subscription({ status: "canceled" }));
 
-    expect(await hasAccess(user.id)).toBe(false);
+    expect(await hasAccess(user._id)).toBe(false);
   });
 
   it("keeps access while Stripe retries a failed payment", async () => {
@@ -60,7 +72,7 @@ describe("subscriptions", () => {
 
     await syncSubscription(subscription({ status: "past_due" }));
 
-    expect(await hasAccess(user.id)).toBe(true);
+    expect(await hasAccess(user._id)).toBe(true);
   });
 
   it("ends access when the paid period is over", async () => {
@@ -68,7 +80,7 @@ describe("subscriptions", () => {
 
     await syncSubscription(subscription({ periodEnd: now() - DAY }));
 
-    expect(await hasAccess(user.id)).toBe(false);
+    expect(await hasAccess(user._id)).toBe(false);
   });
 
   it("keeps one entitlement however often the subscription syncs", async () => {
@@ -77,23 +89,23 @@ describe("subscriptions", () => {
     await syncSubscription(subscription());
     await syncSubscription(subscription());
 
-    expect(await db.entitlement.count()).toBe(1);
+    expect(await db.entitlements.countDocuments()).toBe(1);
   });
 
   it("finds the member by the metadata when the customer is not linked yet", async () => {
-    const user = await db.user.create({
-      data: { email: "member@example.test" },
-    });
+    const user = await findOrCreateUser("member@example.test");
 
-    await syncSubscription(subscription({ metadata: { userId: user.id } }));
+    await syncSubscription(
+      subscription({ metadata: { userId: user._id.toHexString() } }),
+    );
 
-    expect(await hasAccess(user.id)).toBe(true);
+    expect(await hasAccess(user._id)).toBe(true);
   });
 
   it("ignores a subscription with no member", async () => {
     await syncSubscription(subscription());
 
-    expect(await db.entitlement.count()).toBe(0);
+    expect(await db.entitlements.countDocuments()).toBe(0);
   });
 });
 
@@ -107,11 +119,9 @@ describe("business seats", () => {
   it("creates the learner's account and gives access", async () => {
     await grantBusinessSeat(seat);
 
-    const user = await db.user.findUniqueOrThrow({
-      where: { email: seat.email },
-    });
+    const user = await memberByEmail(seat.email);
     expect(user.name).toBe("Learner");
-    expect(await hasAccess(user.id)).toBe(true);
+    expect(await hasAccess(user._id)).toBe(true);
   });
 
   it("ends access when the seat is revoked", async () => {
@@ -119,10 +129,8 @@ describe("business seats", () => {
 
     await revokeBusinessSeat(seat);
 
-    const user = await db.user.findUniqueOrThrow({
-      where: { email: seat.email },
-    });
-    expect(await hasAccess(user.id)).toBe(false);
+    const user = await memberByEmail(seat.email);
+    expect(await hasAccess(user._id)).toBe(false);
   });
 
   it("gives access again when a revoked seat is granted again", async () => {
@@ -131,28 +139,24 @@ describe("business seats", () => {
 
     await grantBusinessSeat(seat);
 
-    const user = await db.user.findUniqueOrThrow({
-      where: { email: seat.email },
-    });
-    expect(await hasAccess(user.id)).toBe(true);
-    expect(await db.entitlement.count()).toBe(1);
+    const user = await memberByEmail(seat.email);
+    expect(await hasAccess(user._id)).toBe(true);
+    expect(await db.entitlements.countDocuments()).toBe(1);
   });
 
   it("revoking a seat for an unknown email changes nothing", async () => {
     await revokeBusinessSeat(seat);
 
-    expect(await db.user.count()).toBe(0);
+    expect(await db.users.countDocuments()).toBe(0);
   });
 
   it("revoking a seat keeps the learner's own subscription", async () => {
-    const user = await db.user.create({
-      data: { email: seat.email, stripeCustomerId: "cus_1" },
-    });
+    const user = await seedMember(seat.email);
     await syncSubscription(subscription());
     await grantBusinessSeat(seat);
 
     await revokeBusinessSeat(seat);
 
-    expect(await hasAccess(user.id)).toBe(true);
+    expect(await hasAccess(user._id)).toBe(true);
   });
 });

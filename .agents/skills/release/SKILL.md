@@ -27,9 +27,12 @@ confirmation needed. Asked only to prepare one, stop at the draft (step 3).
   from source, with the same contents as the devserver's last image.
 - Anything members or admins would notice since the last release? If not
   (docs, chores, tests only), don't release; say so.
-- Did `prisma/schema.prisma` change since the last release? Nothing pushes
-  the schema to the production database: tell the maintainer, who runs
-  `pnpm db:push` against it before the release.
+- Did the indexes in `src/lib/db.ts` change since the last release? The
+  app creates the ones it misses when it starts, and leaves the ones that
+  exist alone. A changed or removed index is done by hand in the
+  production database: tell the maintainer before the release. A new
+  unique index stops the app from starting when the data has duplicates,
+  so check for those first.
 
 ## 2. Pick the version
 

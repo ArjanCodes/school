@@ -14,7 +14,7 @@ import { requireUser } from "@/lib/auth/rsc";
 
 export default async function DashboardPage() {
   const { user } = await requireUser();
-  const member = await hasAccess(user.id);
+  const member = await hasAccess(user._id);
 
   return (
     <main className="container flex flex-col gap-6 py-10">

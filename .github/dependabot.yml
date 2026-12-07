@@ -9,11 +9,6 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
-      # Prisma 7 needs a driver adapter and has none for MongoDB. Drop this once it does.
-      - dependency-name: prisma
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@prisma/*"
-        update-types: ["version-update:semver-major"]
       # Pinned to the versions the B2B portal uses; bump them together with the portal.
       - dependency-name: stripe
       - dependency-name: "@scaleway/sdk"

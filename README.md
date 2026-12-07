@@ -14,16 +14,14 @@ Prerequisites: [Node.js](https://nodejs.org/) 26 (see `.node-version`) and [pnpm
 ```bash
 pnpm install
 cp .env.example .env   # fill in the values
-pnpm db:generate
-pnpm db:push           # create the collections and indexes
-pnpm dev
+pnpm dev               # creates the collections and indexes it misses
 ```
 
 Open [http://localhost:3000](http://localhost:3000). To receive Stripe webhooks locally, run `stripe listen --forward-to localhost:3000/api/stripe --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted` and put the signing secret it prints in `STRIPE_WEBHOOK_SECRET` (`stripe listen --print-secret` prints it on its own).
 
 ## Architecture
 
-A Next.js monolith with Prisma on MongoDB, built the same way as the B2B portal. Server components read data, server actions change it, and each domain lives in its own folder under `src/features/` (see `src/features/README.md`).
+A Next.js monolith on MongoDB, built the same way as the B2B portal, except that it talks to the database through the MongoDB driver instead of Prisma (`src/lib/db.ts` has the collections, their types and their indexes). Server components read data, server actions change it, and each domain lives in its own folder under `src/features/` (see `src/features/README.md`).
 
 ```mermaid
 flowchart LR
@@ -59,15 +57,14 @@ Every reason a member has access is an `Entitlement`: a subscription or a compan
 
 ## Commands
 
-| Command          | What it does                                                   |
-| ---------------- | -------------------------------------------------------------- |
-| `pnpm dev`       | Development server on port 3000                                |
-| `pnpm verify`    | Prisma client, lint, typecheck and unit tests, as CI runs them |
-| `pnpm test`      | Unit tests against an in-memory MongoDB (no `.env` needed)     |
-| `pnpm lint`      | Biome (with the rules in `lint/`) and knip                     |
-| `pnpm build`     | Production build                                               |
-| `pnpm db:push`   | Push the Prisma schema to MongoDB                              |
-| `pnpm dev:email` | Preview the email templates on port 3001                       |
+| Command          | What it does                                               |
+| ---------------- | ---------------------------------------------------------- |
+| `pnpm dev`       | Development server on port 3000                            |
+| `pnpm verify`    | Lint, typecheck and unit tests, as CI runs them            |
+| `pnpm test`      | Unit tests against an in-memory MongoDB (no `.env` needed) |
+| `pnpm lint`      | Biome (with the rules in `lint/`) and knip                 |
+| `pnpm build`     | Production build                                           |
+| `pnpm dev:email` | Preview the email templates on port 3001                   |
 
 ## Roadmap
 

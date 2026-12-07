@@ -1,6 +1,5 @@
-import type { User } from "@prisma/client";
 import { config } from "@/config";
-import db from "@/lib/db";
+import db, { type User } from "@/lib/db";
 import stripe from "@/lib/integrations/stripe";
 
 async function ensureCustomer(user: User): Promise<string> {
@@ -8,30 +7,28 @@ async function ensureCustomer(user: User): Promise<string> {
     return user.stripeCustomerId;
   }
 
+  const userId = user._id.toHexString();
   const customer = await stripe.customers.create(
-    {
-      email: user.email,
-      name: user.name ?? undefined,
-      metadata: { userId: user.id },
-    },
-    { idempotencyKey: `customer-${user.id}` },
+    { email: user.email, name: user.name, metadata: { userId } },
+    { idempotencyKey: `customer-${userId}` },
   );
-  await db.user.update({
-    where: { id: user.id },
-    data: { stripeCustomerId: customer.id },
-  });
+  await db.users.updateOne(
+    { _id: user._id },
+    { $set: { stripeCustomerId: customer.id } },
+  );
   return customer.id;
 }
 
 export async function createMembershipCheckoutUrl(user: User): Promise<string> {
+  const userId = user._id.toHexString();
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     customer: await ensureCustomer(user),
-    client_reference_id: user.id,
+    client_reference_id: userId,
     line_items: [
       { price: process.env.STRIPE_MEMBERSHIP_PRICE_ID, quantity: 1 },
     ],
-    subscription_data: { metadata: { userId: user.id } },
+    subscription_data: { metadata: { userId } },
     allow_promotion_codes: true,
     automatic_tax: { enabled: true },
     customer_update: { address: "auto", name: "auto" },
