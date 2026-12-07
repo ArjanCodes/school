@@ -8,16 +8,16 @@ folders. The layout follows the B2B portal.
 
 Files are **emergent**: create only what has content.
 
-| File          | Holds                                                                   |
-| ------------- | ----------------------------------------------------------------------- |
-| `core.ts`     | surface-agnostic business operations and rules, and their Prisma access |
-| `actions.ts`  | next-safe-action mutations (`"use server"`)                             |
-| `stripe.ts`   | this feature's calls to Stripe (through `src/lib/integrations/stripe`)  |
-| `schema.ts`   | zod validation                                                          |
-| `components/` | forms, buttons and other UI for the feature                             |
-| `types.ts`    | shared feature types, if any                                            |
+| File          | Holds                                                                     |
+| ------------- | ------------------------------------------------------------------------- |
+| `core.ts`     | surface-agnostic business operations and rules, and their database access |
+| `actions.ts`  | next-safe-action mutations (`"use server"`)                               |
+| `stripe.ts`   | this feature's calls to Stripe (through `src/lib/integrations/stripe`)    |
+| `schema.ts`   | zod validation                                                            |
+| `components/` | forms, buttons and other UI for the feature                               |
+| `types.ts`    | shared feature types, if any                                              |
 
-Split Prisma access into a `db.ts` once `core.ts` holds rules worth reading on
+Split database access into a `db.ts` once `core.ts` holds rules worth reading on
 their own.
 
 ## The features

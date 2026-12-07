@@ -16,7 +16,7 @@ describe("login codes", () => {
     const user = await redeemLoginCode(email, code);
 
     expect(user?.email).toBe(email);
-    expect(await db.user.count()).toBe(1);
+    expect(await db.users.countDocuments()).toBe(1);
   });
 
   it("accepts the code typed in lowercase with spaces", async () => {
@@ -55,10 +55,10 @@ describe("login codes", () => {
 
   it("stops working when it expires", async () => {
     const code = await issueLoginCode(email);
-    await db.loginCode.update({
-      where: { email },
-      data: { expiresAt: new Date(Date.now() - 1000) },
-    });
+    await db.loginCodes.updateOne(
+      { email },
+      { $set: { expiresAt: new Date(Date.now() - 1000) } },
+    );
 
     expect(await redeemLoginCode(email, code)).toBeNull();
   });
@@ -75,7 +75,7 @@ describe("login codes", () => {
     await issueLoginCode(email);
     await redeemLoginCode(email, "WRONG");
 
-    expect(await db.user.count()).toBe(0);
+    expect(await db.users.countDocuments()).toBe(0);
   });
 
   it("normalizes typed codes", () => {

@@ -1,4 +1,4 @@
-import { MongoMemoryReplSet } from "mongodb-memory-server";
+import { MongoMemoryServer } from "mongodb-memory-server";
 import type { TestProject } from "vitest/node";
 
 declare module "vitest" {
@@ -8,7 +8,7 @@ declare module "vitest" {
 }
 
 export default async function setup(project: TestProject) {
-  const mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+  const mongo = await MongoMemoryServer.create();
   project.provide("mongoUri", mongo.getUri());
 
   return async () => {
